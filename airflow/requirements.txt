@@ -1,0 +1,5 @@
+snowflake-connector-python
+gtfs-realtime-bindings
+protobuf
+requests
+python-dotenv
