@@ -1,0 +1,23 @@
+version: 2
+
+sources:
+  - name: raw
+    description: "Tables loaded by the Python and Airflow ingestion scripts"
+    database: TRANSITPULSE
+    schema: RAW
+    tables:
+      - name: routes
+        description: "GTFS bus routes, fully reloaded daily"
+      - name: stops
+        description: "GTFS bus stops, fully reloaded daily"
+      - name: trips
+        description: "GTFS trips (one run of a route), fully reloaded daily"
+      - name: stop_times
+        description: "GTFS scheduled arrival of each trip at each stop"
+      - name: trip_updates
+        description: "GTFS-Realtime predictions, appended hourly"
+        config:
+          loaded_at_field: loaded_at
+          freshness:
+            warn_after: {count: 2, period: hour}
+            error_after: {count: 6, period: hour}
