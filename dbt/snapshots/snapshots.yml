@@ -1,0 +1,16 @@
+snapshots:
+  - name: snap_routes
+    relation: ref('stg_gtfs__routes')
+    config:
+      schema: snapshots
+      unique_key: route_id
+      strategy: check
+      check_cols: [agency_id, route_short_name, route_long_name, route_type]
+
+  - name: snap_stops
+    relation: ref('stg_gtfs__stops')
+    config:
+      schema: snapshots
+      unique_key: stop_id
+      strategy: check
+      check_cols: [stop_name, stop_lat, stop_lon, wheelchair_boarding]
