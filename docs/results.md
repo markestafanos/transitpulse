@@ -17,3 +17,13 @@
 | **Total** | **394,967** | |
 
 Idempotency check: running realtime_copy.py a second time loaded 0 rows (COPY INTO load history skipped the 3 files).
+
+## Day 4: dbt staging and intermediate (2026-12-19)
+| Model | Rows | Change |
+|---|---|---|
+| RAW.TRIP_UPDATES (all predictions) | 8,831,666 | |
+| stg_gtfs_rt__trip_updates (scheduled trips and stops only) | 7,039,270 | -20% (added/cancelled trips, skipped stops removed) |
+| int_stop_arrivals (latest prediction per trip and stop) | 966,314 | 7.3x fewer than staged |
+
+Deduplication: int_stop_arrivals keeps the last prediction per service day, trip and stop
+sequence (ROW_NUMBER + QUALIFY), collapsing the repeated 5-minute snapshots.
