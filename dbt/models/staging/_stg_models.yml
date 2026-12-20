@@ -1,0 +1,54 @@
+version: 2
+
+models:
+  - name: stg_gtfs__routes
+    description: One row per bus route in the current timetable.
+    columns:
+      - name: route_id
+        data_tests: [unique, not_null]
+
+  - name: stg_gtfs__stops
+    description: One row per bus stop in the current timetable.
+    columns:
+      - name: stop_id
+        data_tests: [unique, not_null]
+
+  - name: stg_gtfs__trips
+    description: One row per scheduled trip (one run of a route).
+    columns:
+      - name: trip_id
+        data_tests: [unique, not_null]
+      - name: route_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_gtfs__routes')
+                field: route_id
+
+  - name: stg_gtfs__stop_times
+    description: One row per trip per scheduled stop, with the time as seconds after the start of the service day.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [trip_id, stop_sequence]
+    columns:
+      - name: trip_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_gtfs__trips')
+                field: trip_id
+      - name: stop_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_gtfs__stops')
+                field: stop_id
+
+  - name: stg_gtfs_rt__trip_updates
+    description: Every live prediction received, one row per trip per upcoming stop per feed snapshot, in Sydney time.
+    columns:
+      - name: trip_id
+        data_tests: [not_null]
+      - name: service_date
+        data_tests: [not_null]

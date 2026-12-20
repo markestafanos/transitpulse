@@ -1,0 +1,30 @@
+version: 2
+
+models:
+  - name: int_stop_arrivals
+    description: The last prediction received for each trip at each stop on each service day, used as the arrival.
+    columns:
+      - name: trip_stop_key
+        description: Hash of service_date, trip_id and stop_sequence. One row per key.
+        data_tests: [unique, not_null]
+
+  - name: int_scheduled_stop_times
+    description: Every scheduled stop of every trip, with the route it belongs to.
+
+  - name: int_stop_delays
+    description: Each passed stop arrival matched to its scheduled stop, with the delay and the on-time flag.
+    columns:
+      - name: route_id
+        data_tests: [not_null]
+      - name: is_on_time
+        description: '{{ doc("on_time") }}'
+        data_tests: [not_null]
+      - name: delay_minutes
+        description: Predicted (actual) arrival minus scheduled arrival, in minutes. Positive is late.
+        data_tests:
+          - delay_within_range:
+              config:
+                where: "service_date >= current_date - 3"
+                severity: error
+                warn_if: ">0"
+                error_if: ">10000"

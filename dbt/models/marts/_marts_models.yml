@@ -1,0 +1,32 @@
+version: 2
+
+models:
+  - name: fct_route_punctuality
+    description: >
+      On-time performance for Sydney buses. Grain is one row per route, service day
+      and hour of scheduled arrival. Built from live TfNSW trip updates matched to
+      the bus timetable. Combine rows with sum(on_time_arrivals) / sum(stop_arrivals).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [route_id, service_date, arrival_hour]
+    columns:
+      - name: route_id
+        data_tests: [not_null]
+      - name: stop_arrivals
+        description: Number of plausible stop arrivals in this route, day and hour.
+        data_tests: [not_null]
+      - name: on_time_pct
+        description: '{{ doc("on_time") }}'
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 100
+
+  - name: dim_routes
+    description: Every version of every route, with non-overlapping dates it was valid (from snap_routes).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [route_id, valid_from]
