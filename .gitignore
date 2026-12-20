@@ -18,3 +18,4 @@ dbt/dbt_packages/
 # Airflow (Astro) local files
 airflow/.astro/
 airflow/include/keys/
+dbt/.user.yml
