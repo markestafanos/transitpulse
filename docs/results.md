@@ -27,3 +27,16 @@ Idempotency check: running realtime_copy.py a second time loaded 0 rows (COPY IN
 
 Deduplication: int_stop_arrivals keeps the last prediction per service day, trip and stop
 sequence (ROW_NUMBER + QUALIFY), collapsing the repeated 5-minute snapshots.
+
+## Day 7: performance, before and after
+
+| Measure | v1 (views + full rebuild) | v2 (incremental + clustering) |
+|---|---|---|
+| Hourly build | 4.73 s (fct only, on views) | 13.69 s (3 incremental models, 2-day lookback) |
+| RAW.TRIP_UPDATES read per build | all 13.1M rows, 31/31 partitions | only snapshots after the cutoff (`feed_ts >= <2 days ago>`) |
+| One-day dashboard query: partitions | 41 of 58 | **7 of 17** |
+| One-day dashboard query: bytes | ~92 MB | **3.49 MB (−96%)** |
+| Most expensive node | WindowFunction (33%) re-sorting all history | n/a (reads saved table) |
+| Clustering on service_date | n/a | 15 of 17 partitions hold a single date, avg overlap 0.12 |
+
+**Finding:** with only 4 days of data, the incremental build was slower than a full rebuild, because a 2-day lookback is half the history and MERGE has overhead. Its cost stays flat as history grows, while a full rebuild grows every day. The clear win is on reads: clustering on service_date cut a one-day query from ~92 MB to 3.5 MB.

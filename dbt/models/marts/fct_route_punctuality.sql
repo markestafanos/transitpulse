@@ -1,8 +1,17 @@
-{{ config(materialized='table') }}
+{{ config(
+    materialized='incremental',
+    unique_key=['route_id', 'service_date', 'arrival_hour'],
+    incremental_strategy='merge',
+    cluster_by=['service_date']
+) }}
 
 with delays as (
     select * from {{ ref('int_stop_delays') }}
     where is_plausible                 -- bad matches never reach the dashboard
+    {% if is_incremental() %}
+      -- recompute only the days that can still change, then merge them in
+      and service_date >= (select dateadd(day, -1, max(service_date)) from {{ this }})
+    {% endif %}
 ),
 
 by_hour as (

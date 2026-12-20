@@ -1,9 +1,21 @@
+{{ config(
+    materialized='incremental',
+    unique_key='trip_stop_key',
+    incremental_strategy='merge',
+    cluster_by=['service_date']
+) }}
+
 with arrivals as (
     -- only stops the bus has already passed: their latest prediction is older
     -- than the newest snapshot, so the stop has dropped out of the feed
     select *
     from {{ ref('int_stop_arrivals') }}
-    where feed_ts < (select max(feed_ts) from {{ ref('stg_gtfs_rt__trip_updates') }})
+    where feed_ts < (select max(feed_ts) from {{ ref('int_stop_arrivals') }})
+    {% if is_incremental() %}
+      -- only yesterday and today can still change: a bus after midnight still
+      -- belongs to yesterday's service, and stops only count once the bus has passed
+      and service_date >= (select dateadd(day, -1, max(service_date)) from {{ this }})
+    {% endif %}
 ),
 
 matched as (
