@@ -15,3 +15,6 @@ select
 from {{ source('raw', 'trip_updates') }}
 where trip_relationship = 'SCHEDULED' -- skip ADDED and CANCELED trips
  and stop_relationship = 'SCHEDULED' -- skip SKIPPED and NO_DATA stops
+{% if target.name == 'ci' %}
+ and start_date >= to_char(current_date - 1, 'YYYYMMDD') -- CI: last 2 days only
+{% endif %}
