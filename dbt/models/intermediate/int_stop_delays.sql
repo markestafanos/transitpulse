@@ -12,8 +12,7 @@ with arrivals as (
     from {{ ref('int_stop_arrivals') }}
     where feed_ts < (select max(feed_ts) from {{ ref('int_stop_arrivals') }})
     {% if is_incremental() %}
-      -- only yesterday and today can still change: a bus after midnight still
-      -- belongs to yesterday's service, and stops only count once the bus has passed
+      -- only yesterday and today can still change
       and service_date >= (select dateadd(day, -1, max(service_date)) from {{ this }})
     {% endif %}
 ),
@@ -42,8 +41,18 @@ delays as (
         *,
         -- use the arrival time if the feed sent one, otherwise the feed's own delay
         coalesce(datediff(second, scheduled_arrival_at, predicted_arrival_at),
-                 reported_delay_secs) as delay_secs
+                 reported_delay_secs) as raw_delay_secs
     from matched
+),
+
+fixed as (
+    select
+        *,
+        -- after-midnight runs are sometimes labelled with the next day, so they come out
+        -- ~24h early. the bus is right, the night is wrong: add the day back
+        case when raw_delay_secs < -43200 then raw_delay_secs + 86400
+             else raw_delay_secs end as delay_secs
+    from delays
 )
 
 select
@@ -60,4 +69,4 @@ select
     abs(delay_secs / 60.0) <= {{ var('on_time_threshold_minutes') }}       as is_on_time,
     delay_secs / 60.0 between -60 and 180                                 as is_plausible,
     loaded_at
-from delays
+from fixed
